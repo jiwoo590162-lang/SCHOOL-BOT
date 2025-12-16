@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>학교 포털 시스템</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    /* ✅ 꿀벌 모바일 UI 테마 */
+    :root { --sidebar-bg: #2c3e50; --sidebar-text: #ecf0f1; --sidebar-hover: #34495e; --accent: #f1c40f; --bg: #f5f6fa; --text: #2c3e50; }
+    * { box-sizing: border-box; }
+    body { font-family: 'Apple SD Gothic Neo', sans-serif; margin: 0; padding: 0; background-color: var(--bg); color: var(--text); height: 100vh; overflow: hidden; }
+    .hidden { display: none !important; }
+    .btn { cursor: pointer; border: none; border-radius: 8px; font-weight: bold; transition: 0.2s; }
+    .btn:hover { opacity: 0.9; transform: translateY(-2px); }
+    
+    /* 인증 화면 */
+    .auth-container { display: flex; justify-content: center; align-items: center; height: 100vh; width: 100vw; background: linear-gradient(135deg, #2c3e50 0%, #4ca1af 100%); }
+    .auth-box { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); width: 400px; text-align: center; }
+    .auth-title { font-size: 2rem; margin-bottom: 30px; color: var(--sidebar-bg); font-weight: 800; }
+    .auth-input { width: 100%; padding: 15px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 10px; font-size: 1rem; background: #f9f9f9; }
+    .auth-btn { width: 100%; padding: 15px; background: var(--sidebar-bg); color: white; font-size: 1.1rem; margin-top: 10px; }
+    .auth-link { margin-top: 20px; color: #7f8c8d; font-size: 0.9rem; }
+    .auth-link span { color: #3498db; cursor: pointer; font-weight: bold; }
+
+    /* 메인 앱 */
+    .app-container { display: flex; height: 100vh; width: 100vw; }
+    
+    /* 사이드바 */
+    .sidebar { width: 260px; background: var(--sidebar-bg); color: var(--sidebar-text); display: flex; flex-direction: column; padding: 0; flex-shrink: 0; }
+    
+    /* ✨ 왼쪽 상단 프로필 카드 */
+    .sidebar-profile { background: white; margin: 20px; padding: 20px; border-radius: 12px; color: #333; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+    .profile-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .profile-name { font-size: 1.2rem; font-weight: bold; color: var(--sidebar-bg); }
+    .profile-status { font-size: 0.8rem; background: #eef6fc; color: #3498db; padding: 3px 8px; border-radius: 4px; font-weight: bold; }
+    
+    .profile-actions { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #eee; padding-top: 15px; }
+    .bell-icon { font-size: 1.5rem; cursor: pointer; position: relative; }
+    .bell-badge { position: absolute; top: -5px; right: -5px; background: #e74c3c; color: white; font-size: 0.7rem; padding: 2px 6px; border-radius: 10px; font-weight: bold; border: 2px solid white; display: none; }
+    
+    .brand { font-size: 1.2rem; font-weight: bold; text-align: center; margin-bottom: 20px; color: rgba(255,255,255,0.7); letter-spacing: 1px; }
+    
+    /* ✅ 사이드바 메뉴 스타일 수정 (글씨 보이게) */
+    .nav-menu { list-style: none; padding: 0; margin: 0; flex: 1; overflow-y: auto; }
+    
+    /* 사이드바 전용 li 스타일 (전역 li 스타일 충돌 방지) */
+    .sidebar ul li.nav-item { 
+        background: transparent; 
+        box-shadow: none; 
+        margin-bottom: 0;
+        padding: 15px 25px; 
+        border-radius: 0;
+        color: #ecf0f1; /* 기본 흰색 글씨 */
+        border-left: 5px solid transparent;
+    }
+
+    .nav-item { cursor: pointer; transition: 0.3s; font-size: 1rem; display: flex; align-items: center; gap: 10px; position: relative; }
+    
+    /* 마우스 올리거나 선택됐을 때 */
+    .nav-item:hover, .nav-item.active { 
+        background: #f5f6fa !important; /* 밝은 배경 */
+        border-left-color: var(--accent) !important; 
+        color: #333 !important; /* 🔥 글씨 검은색으로 변경 */
+        font-weight: bold;
+    }
+
+    .sidebar-footer { padding: 20px; text-align: center; border-top: 1px solid #34495e; font-size:0.8rem; color:#aaa; }
+
+    .main-content { flex: 1; display: flex; flex-direction: column; background: var(--bg); overflow: hidden; }
+    
+    /* 상단 헤더 */
+    .top-header { background: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); height: 70px; flex-shrink: 0; }
+    .header-title { font-size: 1.5rem; font-weight: 800; color: #2c3e50; }
+
+    .page-view { padding: 40px; overflow-y: auto; height: calc(100vh - 70px); }
+    .page { display: none; animation: fadeIn 0.4s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    h2 { font-size: 1.8rem; margin-bottom: 20px; color: #2c3e50; border-left: 6px solid var(--accent); padding-left: 15px; }
+
+    /* 대시보드 */
+    .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 20px; }
+    .dashboard-card { background: #fdd835; color: #333; padding: 30px; border-radius: 15px; text-align: center; font-weight: bold; font-size: 1.2rem; cursor: pointer; box-shadow: 0 4px 15px rgba(253, 216, 53, 0.4); transition: 0.3s; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+    .dashboard-card:hover { transform: translateY(-5px); box-shadow: 0 8px 25px rgba(253, 216, 53, 0.6); }
+    .dashboard-card span { font-size: 2rem; }
+
+    /* 입력폼 & 버튼 */
+    .input-group { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); margin-bottom: 20px; }
+    input, select, textarea { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 8px; font-family: inherit; font-size: 0.95rem; box-sizing: border-box; }
+    textarea { resize: vertical; }
+    .btn-action { width: 100%; padding: 12px; background: var(--sidebar-bg); color: white; margin-top: 10px; }
+    .btn-sub { background: #3498db; color: white; padding: 10px; }
+    
+    /* 리스트 및 공통 */
+    .main-content ul { list-style: none; padding: 0; }
+    .main-content li { background: white; padding: 20px; border-radius: 12px; margin-bottom: 10px; border-left: 4px solid transparent; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+    .main-content li:hover { border-left-color: var(--accent); }
+    
+    .btn-small { padding: 5px 10px; border: none; border-radius: 5px; font-size: 0.8rem; cursor: pointer; margin-right: 5px; color: white; }
+    .btn-like { background: #2ecc71; }
+    .btn-dislike { background: #e74c3c; }
+    .btn-view { background: #95a5a6; }
+    .btn-del { background: #34495e; }
+    .btn-dark { background: #333; }
+
+    .meal-box { display: flex; gap: 20px; flex-wrap: wrap; }
+    .meal-card { flex: 1; min-width: 250px; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
+    .meal-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 10px; color: #555; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+
+    .sub-tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+    .sub-tabs button { flex: 1; padding: 10px; background: white; border: 1px solid #ddd; border-radius: 8px; color: #666; }
+    .sub-tabs button.active { background: var(--sidebar-bg); color: white; border-color: var(--sidebar-bg); }
+
+    .post-meta { font-size: 0.8rem; color: #999; margin-bottom: 5px; }
+    .comment-box { background: #f8f9fa; padding: 10px; border-radius: 8px; margin-top: 15px; border: 1px solid #eee; }
+    .img-preview { max-width: 100%; max-height: 300px; border-radius: 8px; margin-top: 10px; display: block; object-fit: contain;}
+
+    /* 📸 북일 커뮤니티 전용 스타일 */
+    .comm-list-item { 
+        display: flex; justify-content: space-between; align-items: center; 
+        cursor: pointer; padding: 15px 20px; 
+    }
+    .comm-list-item:hover { background: #f1f2f6; border-left-color: var(--sidebar-bg); }
+    .comm-title { font-size: 1.05rem; font-weight: bold; color: #333; flex: 1; }
+    .comm-info { font-size: 0.85rem; color: #888; display: flex; gap: 15px; align-items: center; }
+    .badge-view { background: #eee; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; color: #555; }
+
+    /* 🚨 알림판 스타일 수정 (강조 효과) */
+    .notice-item {
+        display: flex; justify-content: space-between; align-items: center;
+    }
+    .notice-urgent {
+        border: 2px solid #e74c3c !important;
+        background-color: #fff5f5;
+        animation: pulse-red 2s infinite;
+    }
+    @keyframes pulse-red {
+        0% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.4); }
+        70% { box-shadow: 0 0 0 10px rgba(231, 76, 60, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); }
+    }
+
+    /* 모달 스타일 */
+    .modal-overlay {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0,0,0,0.5); z-index: 2000;
+        display: flex; justify-content: center; align-items: center;
+    }
+    .modal-content {
+        background: white; width: 90%; max-width: 600px; max-height: 85vh;
+        border-radius: 12px; padding: 25px; overflow-y: auto; position: relative;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .close-btn { position: absolute; top: 15px; right: 20px; font-size: 1.8rem; cursor: pointer; color: #aaa; }
+    .modal-header h3 { margin: 0; margin-bottom: 5px; font-size: 1.4rem; color: #2c3e50; }
+    
+    /* 타이머 및 스케줄러 스타일 */
+    .timer-wrap { text-align: center; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); max-width: 600px; margin: 0 auto; }
+    .timer-circle { font-size: 4rem; font-weight: bold; font-family: monospace; color: var(--sidebar-bg); margin: 20px 0; }
+    .timer-btn { width: 120px; height: 120px; border-radius: 50%; font-size: 1.2rem; font-weight: bold; border: none; cursor: pointer; color:white; transition: 0.2s; box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+    .btn-start { background: #2ecc71; }
+    .btn-stop { background: #e74c3c; animation: pulse 1s infinite; }
+    .rank-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    .rank-table th, .rank-table td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+    .schedule-wrap { display: flex; gap: 20px; height: 600px; }
+    .sch-grid { flex: 3; background: white; border-radius: 15px; overflow: auto; position: relative; border: 1px solid #ddd; }
+    .sch-form { flex: 1; background: white; padding: 20px; border-radius: 15px; height: fit-content; }
+    .timetable { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .timetable th { background: #f8f9fa; position: sticky; top: 0; z-index: 10; height: 40px; border-bottom: 1px solid #ddd; }
+    .timetable td { height: 50px; border: 1px solid #eee; position: relative; padding: 0; }
+    .task-block { position: absolute; left: 2px; right: 2px; border-radius: 4px; color: white; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; cursor: pointer; overflow: hidden; opacity: 0.9; }
+  </style>
+</head>
+<body>
+
+<div id="auth-screen">
+  <div id="login-page" class="auth-container active">
+    <div class="auth-box">
+      <div class="auth-title">🏫 학교 포털</div>
+      <input type="text" id="loginId" class="auth-input" placeholder="아이디" onkeyup="if(event.key==='Enter') login()">
+      <input type="password" id="loginPw" class="auth-input" placeholder="비밀번호" onkeyup="if(event.key==='Enter') login()">
+      <button class="auth-btn" onclick="login()">로그인</button>
+      <div class="auth-link">계정이 없으신가요? <span onclick="showSignup()">회원가입</span></div>
+    </div>
+  </div>
+  <div id="signup-page" class="auth-container hidden">
+    <div class="auth-box">
+      <div class="auth-title">회원가입</div>
+      <input type="text" id="signupId" class="auth-input" placeholder="아이디">
+      <input type="password" id="signupPw" class="auth-input" placeholder="비밀번호">
+      <button class="auth-btn" style="background:#3498db;" onclick="signup()">가입하기</button>
+      <div class="auth-link">이미 계정이 있으신가요? <span onclick="showLogin()">로그인</span></div>
+    </div>
+  </div>
+</div>
+
+<div id="app-screen" class="app-container hidden">
+  <aside class="sidebar">
+    <div class="sidebar-profile">
+        <div class="profile-header">
+            <div id="side-user-name" class="profile-name">학생</div>
+            <div class="profile-status">재학생</div>
+        </div>
+        <div class="profile-actions">
+            <div class="bell-icon" onclick="goPage('alarm', null)">
+                🔔
+                <span id="sidebar-alarm-badge" class="bell-badge">0</span>
+            </div>
+            <div style="font-size:0.8rem; color:#999; cursor:pointer;" onclick="goPage('settings', null)">설정</div>
+        </div>
+    </div>
+
+    <div class="brand">SCHOOL PORTAL</div>
+    <ul class="nav-menu">
+      <li class="nav-item active" onclick="goPage('dashboard', this)">🏠 대시보드</li>
+      <li class="nav-item" onclick="goPage('notice', this)">📢 알림판</li>
+      <li class="nav-item" onclick="goPage('lunch', this)">🍚 급식표</li>
+      <li class="nav-item" onclick="goPage('timetable', this)">📅 시간표</li>
+      <li class="nav-item" onclick="goPage('study', this)">🔥 열북타</li>
+      <li class="nav-item" onclick="goPage('schedule', this)">🗓️ 스케줄러</li>
+      <li class="nav-item" onclick="goPage('procommunity', this)">📸 북일 커뮤니티</li>
+      <li class="nav-item" onclick="goPage('principal', this)">🎓 교장 상담</li>
+      <li class="nav-item" onclick="goPage('alarm', this)">🔔 알림함</li>
+      <li class="nav-item" onclick="goPage('settings', this)">⚙️ 설정</li>
+    </ul>
+    <div class="sidebar-footer">© 2025 School Portal</div>
+  </aside>
+
+  <main class="main-content">
+    <header class="top-header">
+      <div class="header-title">SCHOOL DASHBOARD</div>
+      <div id="user-info" class="user-greeting" style="font-weight:bold; color:#7f8c8d;">환영합니다</div>
+    </header>
+
+    <div class="page-view">
+      <div id="page-dashboard" class="page active">
+        <h2>대시보드</h2>
+        <div class="dashboard-grid">
+          <div class="dashboard-card" onclick="triggerNav('notice')"><span>📢</span>알림판</div>
+          <div class="dashboard-card" onclick="triggerNav('lunch')"><span>🍚</span>오늘의 급식</div>
+          <div class="dashboard-card" onclick="triggerNav('timetable')"><span>📅</span>시간표 확인</div>
+          <div class="dashboard-card" onclick="triggerNav('study')"><span>🔥</span>열북타</div>
+          <div class="dashboard-card" onclick="triggerNav('schedule')"><span>🗓️</span>스케줄러</div>
+          <div class="dashboard-card" onclick="triggerNav('procommunity')"><span>📸</span>북일 커뮤니티</div>
+          <div class="dashboard-card" onclick="triggerNav('principal')"><span>🎓</span>교장 선생님께</div>
+          <div class="dashboard-card" onclick="triggerNav('alarm')"><span>🔔</span>내 알림함</div>
+        </div>
+      </div>
+
+      <div id="page-notice" class="page">
+        <h2>📢 학급 알림판</h2>
+        <div class="sub-tabs">
+          <button id="tabView" class="active" onclick="setSubTab('view')">보기</button>
+          <button id="tabAdd" onclick="setSubTab('add')">등록</button>
+          <button id="tabSet" onclick="setSubTab('set')">설정</button>
+        </div>
+        
+        <div id="area-view">
+          <div class="input-group" style="display:flex; gap:10px;">
+            <input type="text" id="viewClass" placeholder="반 이름 (예: 1-12반)" style="margin:0;">
+            <button class="btn btn-sub" style="width:100px; background:var(--accent); color:#333;" onclick="loadTasks()">조회</button>
+          </div>
+          <div style="font-size:0.9rem; color:#666; margin-bottom:10px; text-align:right;">* 반장 암호로 게시글을 삭제할 수 있습니다.</div>
+          <ul id="taskList"><li style="text-align:center; color:#999; padding:50px;">반 이름을 입력하고 조회하세요!</li></ul>
+        </div>
+
+        <div id="area-add" class="hidden">
+          <div class="input-group">
+            <h3 style="margin-top:0; color:#2c3e50;">📢 새 알림 등록</h3>
+            <p style="font-size:0.9rem; color:#e74c3c; margin-bottom:15px;">※ [설정] 탭에서 등록한 반의 암호를 입력해야 글을 쓸 수 있습니다.</p>
+            <input type="password" id="addPassword" placeholder="🔐 반장 암호 확인">
+            <input type="text" id="addClass" placeholder="반 이름 (예: 1-12반)">
+            <input type="text" id="addContent" placeholder="알림 내용 (예: 내일 체육복 지참)">
+            
+            <div style="display:flex; gap:10px; align-items:center;">
+                <input type="date" id="addDate" style="flex:1;">
+                <select id="addEmphasis" style="flex:1;">
+                    <option value="0">강조 안 함</option>
+                    <option value="1">1일 동안 강조 (🚨)</option>
+                    <option value="2">2일 동안 강조 (🚨)</option>
+                    <option value="3">3일 동안 강조 (🚨)</option>
+                    <option value="4">4일 동안 강조 (🚨)</option>
+                    <option value="5">5일 동안 강조 (🚨)</option>
+                    <option value="6">6일 동안 강조 (🚨)</option>
+                    <option value="7">7일 동안 강조 (🚨)</option>
+                </select>
+            </div>
+            <button class="btn btn-action" onclick="addTask()">등록하기</button>
+          </div>
+        </div>
+
+        <div id="area-set" class="hidden">
+            <div class="input-group">
+                <h4>🆕 반 등록 (최초 1회)</h4>
+                <p style="font-size:0.8rem; color:#666;">우리 반의 이름을 등록하고 사용할 암호를 설정하세요.</p>
+                <input type="text" id="regClass" placeholder="반 이름 (예: 1-12반)">
+                <input type="password" id="regPass" placeholder="사용할 암호 설정">
+                <button class="btn btn-action" onclick="registerClass()">반 만들기</button>
+            </div>
+            <div class="input-group">
+                <h4 style="color:#2980b9;">🔑 반장 비밀번호 변경</h4>
+                <input type="text" id="chClass" placeholder="반 이름">
+                <input type="password" id="chOld" placeholder="현재 암호">
+                <input type="password" id="chNew" placeholder="새로운 암호">
+                <button class="btn btn-action" style="background:#3498db;" onclick="changeClassPassword()">변경하기</button>
+            </div>
+        </div>
+      </div>
+
+      <div id="page-lunch" class="page">
+        <h2>🍱 오늘의 급식</h2>
+        <div id="lunchDate" style="text-align:center; font-size:1.1rem; color:#666; margin-bottom:20px;"></div>
+        <div class="meal-box">
+          <div class="meal-card"><div class="meal-title">🍳 조식</div><div id="menu-breakfast">로딩중...</div></div>
+          <div class="meal-card" style="border:2px solid var(--accent);"><div class="meal-title" style="color:#d35400;">☀️ 중식</div><div id="menu-lunch">로딩중...</div></div>
+          <div class="meal-card"><div class="meal-title">🌙 석식</div><div id="menu-dinner">로딩중...</div></div>
+        </div>
+      </div>
+
+      <div id="page-timetable" class="page">
+        <h2>📅 학급 시간표</h2>
+        <div class="input-group" style="display:flex; gap:10px;">
+          <input type="text" id="timeClass" placeholder="반 이름 (예: 1-12반)" style="margin:0;">
+          <button class="btn btn-sub" style="width:100px; background:var(--accent); color:#333;" onclick="loadTimetable()">보기</button>
+        </div>
+        <div id="timetable-result" style="margin-top:20px; background:white; padding:20px; border-radius:15px;"></div>
+      </div>
+
+      <div id="page-study" class="page">
+        <h2>🔥 열정의 북일 타이머</h2>
+        <div class="timer-wrap">
+          <select id="studySubj" style="padding:10px; font-size:1.1rem;">
+            <option>자습</option>
+            <option>국어</option>
+            <option>수학</option>
+            <option>영어</option>
+            <option>사회</option>
+            <option>과학</option>
+            <option>회화</option>
+            <option>실험</option>
+          </select>
+          <div class="timer-circle" id="timerDisplay">00:00:00</div>
+          <button id="btnTimer" class="timer-btn btn-start" onclick="toggleTimer()">START</button>
+        </div>
+        <div class="input-group" style="margin-top:20px;">
+          <h3>🏆 실시간 랭킹</h3>
+          <table class="rank-table">
+            <thead><tr><th>순위</th><th>아이디</th><th>과목</th><th>시간</th></tr></thead>
+            <tbody id="rankList"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="page-schedule" class="page">
+        <h2>🗓️ 나만의 스케줄러</h2>
+        <div class="schedule-wrap">
+          <div class="sch-grid">
+            <table class="timetable">
+              <thead><tr><th style="width:50px"></th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th>토</th><th>일</th></tr></thead>
+              <tbody id="schBody"></tbody>
+            </table>
+          </div>
+          <div class="sch-form">
+            <h3>일정 추가</h3>
+            <input type="text" id="schTitle" placeholder="일정 이름">
+            <select id="schDay"><option value="0">월</option><option value="1">화</option><option value="2">수</option><option value="3">목</option><option value="4">금</option><option value="5">토</option><option value="6">일</option></select>
+            <div style="display:flex; gap:5px;">
+              <select id="schStart"><script>for(let i=8;i<=23;i++)document.write(`<option value="${i}">${i}:00</option>`)</script></select>
+              <input type="number" id="schDur" value="60" placeholder="분">
+            </div>
+            <input type="color" id="schColor" value="#fdd835" style="height:40px;">
+            <button class="btn btn-action" onclick="addSchedule()">추가하기</button>
+            <p style="font-size:0.8rem; color:#999; margin-top:10px;">* 일정을 클릭하면 삭제됩니다.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="page-procommunity" class="page">
+        <h2>📸 북일 커뮤니티</h2>
+        <div class="sub-tabs">
+          <button id="proTabAll" class="active" onclick="setProTab('all')">전체 글</button>
+          <button id="proTabPopular" onclick="setProTab('popular')">🔥 인기 글</button>
+          <button id="proTabWrite" onclick="setProTab('write')">글 쓰기</button>
+        </div>
+
+        <div id="pro-area-all">
+            <div style="text-align:right; font-size:0.8rem; color:#888; margin-bottom:10px;">글 제목을 클릭하면 내용을 볼 수 있습니다.</div>
+            <ul id="proListAll"></ul>
+        </div>
+        <div id="pro-area-popular" class="hidden">
+            <h3 style="margin-left:5px;">🔥 조회수 TOP 랭킹</h3>
+            <ul id="proListPopular"></ul>
+        </div>
+
+        <div id="pro-area-write" class="hidden">
+          <div class="input-group">
+            <input type="text" id="proTitle" placeholder="제목">
+            <textarea id="proContent" placeholder="내용" style="height:150px;"></textarea>
+            <input type="file" id="proImage" accept="image/*">
+            <img id="proPreview" class="img-preview hidden">
+            <button class="btn btn-action" onclick="proWritePost()">작성하기</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="page-principal" class="page">
+        <h2>🎓 교장선생님과의 대화</h2>
+        <div class="sub-tabs">
+          <button id="prTabAsk" class="active" onclick="setPrTab('ask')">질문하기</button>
+          <button id="prTabPublic" onclick="setPrTab('public')">공개 질문</button>
+          <button id="prTabMy" onclick="setPrTab('my')">내 질문</button>
+          <button id="prTabAdmin" onclick="setPrTab('admin')">관리자</button>
+        </div>
+        <div id="pr-area-ask">
+          <div class="input-group">
+            <input type="text" id="prTitle" placeholder="질문 제목">
+            <textarea id="prContent" placeholder="질문 내용을 입력하세요" style="height:150px;"></textarea>
+            <label style="cursor:pointer;"><input type="checkbox" id="prIsPublic" checked> 공개</label>
+            <button class="btn btn-action" onclick="prAsk()">질문 등록</button>
+          </div>
+        </div>
+        <div id="pr-area-public" class="hidden"><ul id="prPublicList"></ul></div>
+        <div id="pr-area-my" class="hidden"><button class="btn btn-sub" onclick="prLoadMy()">새로고침</button><ul id="prMyList"></ul></div>
+        <div id="pr-area-admin" class="hidden">
+          <div class="input-group">
+            <div id="prAdminPwCreateArea">
+              <h4>관리자 비밀번호 설정</h4><input type="password" id="prAdminNewPwCreate" placeholder="새 비밀번호"><button class="btn btn-action" onclick="prCreatePw()">생성</button>
+            </div>
+            <div id="prAdminPwChangeArea" class="hidden">
+              <h4>관리자 모드</h4><input type="password" id="prAdminPw" placeholder="비밀번호"><button class="btn btn-action" onclick="prLoadAllAdmin()">조회</button><ul id="prAdminList" style="margin-top:10px;"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div id="page-alarm" class="page">
+        <h2>🔔 내 알림함</h2>
+        <button class="btn btn-sub" onclick="loadNotifications()">새로고침</button>
+        <ul id="alarmList" style="margin-top:20px;"></ul>
+      </div>
+
+      <div id="page-settings" class="page">
+        <h2>⚙️ 사용자 설정</h2>
+        <div class="input-group">
+          <h3>👤 내 정보 수정</h3>
+          <p style="color:#666; font-size:0.9rem;">반 정보를 입력해야 학급 공지사항 알림을 받을 수 있습니다.</p>
+          <input type="text" id="setMyClass" placeholder="내 반 (예: 1-12반)">
+          
+          <h4 style="margin-top:20px;">🔒 비밀번호 변경</h4>
+          <input type="password" id="setCurrPw" placeholder="현재 비밀번호">
+          <input type="password" id="setNewPw" placeholder="새 비밀번호 (변경시에만 입력)">
+          
+          <button class="btn btn-action" onclick="updateSettings()">저장하기</button>
+        </div>
+        
+        <div class="input-group" style="margin-top:20px; border:1px solid #e74c3c;">
+          <h3 style="color:#e74c3c;">🚪 로그아웃</h3>
+          <button class="btn btn-action" style="background:#e74c3c;" onclick="logout()">로그아웃</button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<div id="post-modal" class="modal-overlay hidden">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeModal()">&times;</span>
+        <div class="modal-header">
+            <h3 id="modal-title">게시글 제목</h3>
+            <div class="post-meta" id="modal-meta" style="margin-bottom:15px; border-bottom:1px solid #eee; padding-bottom:10px;"></div>
+        </div>
+        <div id="modal-body" style="min-height: 50px; font-size:1.1rem; line-height:1.6;"></div>
+        <img id="modal-img" class="img-preview hidden" style="width:100%; height:auto;">
+        
+        <div style="margin-top:20px; text-align:center; display:flex; gap:10px; justify-content:center;">
+            <button class="btn btn-like" onclick="doLike()">👍 좋아요 <span id="cnt-like">0</span></button>
+            <button class="btn btn-dislike" onclick="doDislike()">👎 별로예요 <span id="cnt-dislike">0</span></button>
+        </div>
+
+        <div class="comment-box" style="margin-top:20px;">
+            <h4>댓글</h4>
+            <div id="modal-comments" style="max-height:150px; overflow-y:auto; margin-bottom:10px;"></div>
+            <div style="display:flex; gap:5px;">
+                <input id="modal-cmt-input" placeholder="댓글을 입력하세요" style="margin:0;">
+                <button class="btn btn-dark" style="width:60px;" onclick="addComment()">등록</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/* ⚙️ Core Logic: LocalStorage 기반 */
+let user=null;
+let myClass=""; 
+
+// 1. 회원가입/로그인 (LocalStorage)
+function getUsers(){ return JSON.parse(localStorage.getItem('bukil_users') || "[]"); }
+function saveUsers(users){ localStorage.setItem('bukil_users', JSON.stringify(users)); }
+
+function showSignup(){document.getElementById("login-page").classList.add("hidden");document.getElementById("signup-page").classList.remove("hidden");}
+function showLogin(){document.getElementById("signup-page").classList.add("hidden");document.getElementById("login-page").classList.remove("hidden");}
+
+function signup(){
+    const id=document.getElementById("signupId").value;
+    const pw=document.getElementById("signupPw").value;
+    if(!id || !pw) return alert("아이디/비밀번호를 입력하세요.");
+    
+    let users = getUsers();
+    if(users.find(u=>u.id===id)) return alert("이미 존재하는 아이디입니다.");
+    
+    users.push({id:id, pw:pw, myClass:""});
+    saveUsers(users);
+    alert("가입되었습니다. 로그인해주세요.");
+    showLogin();
+}
+
+function login(){
+    const id=document.getElementById("loginId").value;
+    const pw=document.getElementById("loginPw").value;
+    let users = getUsers();
+    const target = users.find(u=>u.id===id && u.pw===pw);
+    
+    if(target){
+        user = target.id;
+        myClass = target.myClass || "";
+        document.getElementById("auth-screen").classList.add("hidden");
+        document.getElementById("app-screen").classList.remove("hidden");
+        
+        document.getElementById("side-user-name").innerText = `${user} 님`;
+        document.getElementById("user-info").innerText = `${user}님, 환영합니다 👋`;
+        document.getElementById("setMyClass").value = myClass;
+        
+        // 초기화
+        initSch(); loadSch(); loadRank(); loadCommunity(); loadNotifications();
+    } else {
+        alert("아이디 또는 비밀번호가 틀렸습니다.");
+    }
+}
+
+function logout(){ location.reload(); }
+
+// 2. 페이지 이동
+function goPage(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(el){
+    document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+    el.classList.add('active');
+  }
+  if(id==='lunch') loadLunch();
+  if(id==='procommunity') setProTab('all');
+  if(id==='principal'){ prInitAdminPwUI(); prLoadPublic(); }
+  if(id==='alarm') loadNotifications();
+}
+
+function triggerNav(pageId) { 
+  const navItems = document.querySelectorAll('.nav-item'); 
+  let targetEl = null; 
+  if(pageId==='notice') targetEl=navItems[1];
+  if(pageId==='lunch') targetEl=navItems[2];
+  if(pageId==='timetable') targetEl=navItems[3];
+  if(pageId==='study') targetEl=navItems[4];
+  if(pageId==='schedule') targetEl=navItems[5];
+  if(pageId==='procommunity') targetEl=navItems[6];
+  if(pageId==='principal') targetEl=navItems[7];
+  if(pageId==='alarm') targetEl=navItems[8];
+  goPage(pageId, targetEl); 
+}
+
+/* ⚙️ 설정 & 🔔 알림 (LocalStorage) */
+function updateSettings() {
+  const cls = document.getElementById("setMyClass").value;
+  const cpw = document.getElementById("setCurrPw").value;
+  const npw = document.getElementById("setNewPw").value;
+  
+  let users = getUsers();
+  let meIdx = users.findIndex(u=>u.id===user);
+  
+  if(users[meIdx].pw !== cpw) return alert("현재 비밀번호가 일치하지 않습니다.");
+  
+  if(npw) users[meIdx].pw = npw;
+  users[meIdx].myClass = cls;
+  saveUsers(users);
+  
+  alert("저장되었습니다.");
+  myClass = cls;
+}
+
+function loadNotifications() {
+    // 실제 서버가 없으므로 알림은 '공지사항' 중 '내 반'에 해당하는 것만 보여줍니다.
+    const notices = JSON.parse(localStorage.getItem('bukil_notices') || "[]");
+    const myNotices = notices.filter(n => n.className === myClass);
+    const list = document.getElementById("alarmList");
+    const badge = document.getElementById("sidebar-alarm-badge");
+    
+    list.innerHTML = "";
+    if(myClass && myNotices.length > 0){
+        badge.style.display = "inline-block";
+        badge.innerText = myNotices.length;
+        myNotices.forEach(n => {
+            list.innerHTML += `<li style="display:flex; justify-content:space-between; align-items:center;">
+                <div><span style="font-size:1.5rem;">📢</span> ${n.content} <small>(${n.date})</small></div>
+            </li>`;
+        });
+    } else {
+        badge.style.display = "none";
+        list.innerHTML = "<li style='text-align:center; color:#999;'>새로운 알림이 없습니다.</li>";
+    }
+}
+
+/* 🔥 열북타 (LocalStorage) */
+let timer, sec=0, isRun=false;
+function toggleTimer(){ 
+    const btn=document.getElementById('btnTimer'); 
+    if(!isRun){
+        isRun=true;
+        btn.innerText="STOP";
+        btn.className="timer-btn btn-stop";
+        timer=setInterval(()=>{
+            sec++;
+            updateTimer();
+            if(sec%5===0) saveRank(); // 5초마다 저장
+        },1000);
+    } else {
+        clearInterval(timer);
+        isRun=false;
+        btn.innerText="START";
+        btn.className="timer-btn btn-start";
+        saveRank();
+        loadRank();
+    } 
+}
+function updateTimer(){
+    const h=String(Math.floor(sec/3600)).padStart(2,'0');
+    const m=String(Math.floor((sec%3600)/60)).padStart(2,'0');
+    const s=String(sec%60).padStart(2,'0');
+    document.getElementById('timerDisplay').innerText=`${h}:${m}:${s}`;
+}
+function saveRank(){
+    const subj = document.getElementById('studySubj').value;
+    let ranks = JSON.parse(localStorage.getItem('bukil_rank') || "[]");
+    // 기존 기록 찾기
+    let myRecord = ranks.find(r => r.userId === user && r.subject === subj);
+    if(myRecord) {
+        myRecord.totalTime += 5; // 간단히 5초 추가 가정
+    } else {
+        ranks.push({userId: user, subject: subj, totalTime: sec});
+    }
+    localStorage.setItem('bukil_rank', JSON.stringify(ranks));
+}
+function loadRank(){
+    const ranks = JSON.parse(localStorage.getItem('bukil_rank') || "[]");
+    ranks.sort((a,b)=>b.totalTime - a.totalTime);
+    const l = document.getElementById('rankList');
+    l.innerHTML = "";
+    ranks.slice(0, 10).forEach((r, i)=>{
+        l.innerHTML += `<tr><td>${i+1}</td><td>${r.userId}</td><td>${r.subject}</td><td><b>${Math.floor(r.totalTime/60)}분</b></td></tr>`;
+    });
+}
+
+/* 🗓️ 스케줄러 & 🍱 급식 & 📅 시간표 (Mock) */
+function initSch(){const b=document.getElementById('schBody');b.innerHTML="";for(let i=8;i<=23;i++)b.innerHTML+=`<tr><td style='text-align:center;background:#fafafa;font-size:0.8rem;'>${i}:00</td><td id='c-0-${i}'></td><td id='c-1-${i}'></td><td id='c-2-${i}'></td><td id='c-3-${i}'></td><td id='c-4-${i}'></td><td id='c-5-${i}'></td><td id='c-6-${i}'></td></tr>`;}
+function addSchedule(){ 
+    const t = {
+        id: Date.now(),
+        day: document.getElementById('schDay').value,
+        start: document.getElementById('schStart').value,
+        dur: document.getElementById('schDur').value,
+        title: document.getElementById('schTitle').value,
+        color: document.getElementById('schColor').value
+    };
+    let sch = JSON.parse(localStorage.getItem('bukil_sch_'+user) || "[]");
+    sch.push(t);
+    localStorage.setItem('bukil_sch_'+user, JSON.stringify(sch));
+    loadSch();
+}
+function loadSch(){ 
+    initSch();
+    let sch = JSON.parse(localStorage.getItem('bukil_sch_'+user) || "[]");
+    sch.forEach(t=>{
+        const c=document.getElementById(`c-${t.day}-${t.start}`);
+        if(c){
+            const h=(t.dur/60)*50;
+            c.innerHTML+=`<div class='task-block' style='background:${t.color};height:${h-2}px' onclick="if(confirm('삭제?')){deleteSch(${t.id})}">${t.title}</div>`;
+        }
+    }); 
+}
+function deleteSch(id){
+    let sch = JSON.parse(localStorage.getItem('bukil_sch_'+user) || "[]");
+    sch = sch.filter(s=>s.id !== id);
+    localStorage.setItem('bukil_sch_'+user, JSON.stringify(sch));
+    loadSch();
+}
+
+function loadLunch(){
+    // Mock Data
+    const today = new Date().toLocaleDateString();
+    document.getElementById('lunchDate').innerText = today;
+    document.getElementById('menu-breakfast').innerText = "쌀밥, 미역국, 불고기, 김치";
+    document.getElementById('menu-lunch').innerText = "잡곡밥, 김치찌개, 돈까스, 샐러드";
+    document.getElementById('menu-dinner').innerText = "볶음밥, 짬뽕국, 탕수육, 단무지";
+}
+function loadTimetable(){
+    // Mock Data
+    const html = "<table border=1 width=100%><tr><td>1교시</td><td>국어</td></tr><tr><td>2교시</td><td>수학</td></tr><tr><td>3교시</td><td>영어</td></tr></table>";
+    document.getElementById('timetable-result').innerHTML = html;
+}
+
+/* 📢 알림판 (LocalStorage) */
+function setSubTab(m){['view','add','set'].forEach(x=>document.getElementById('area-'+x).classList.toggle('hidden',m!==x));document.querySelectorAll('#page-notice .sub-tabs button').forEach(b=>b.classList.remove('active'));document.getElementById('tab'+m.charAt(0).toUpperCase()+m.slice(1)).classList.add('active');}
+
+function getRegisteredClasses() { return JSON.parse(localStorage.getItem('bukil_classes') || "[]"); }
+function saveRegisteredClasses(data) { localStorage.setItem('bukil_classes', JSON.stringify(data)); }
+
+function registerClass() {
+    const cls = document.getElementById('regClass').value;
+    const pw = document.getElementById('regPass').value;
+    if(!cls || !pw) return alert("입력하세요.");
+    let classes = getRegisteredClasses();
+    if(classes.find(c=>c.className===cls)) return alert("이미 존재합니다.");
+    classes.push({className:cls, password:pw});
+    saveRegisteredClasses(classes);
+    alert("등록됨");
+}
+function changeClassPassword() {
+    const cls = document.getElementById('chClass').value;
+    const old = document.getElementById('chOld').value;
+    const nw = document.getElementById('chNew').value;
+    let classes = getRegisteredClasses();
+    let t = classes.find(c=>c.className===cls);
+    if(!t || t.password!==old) return alert("정보가 일치하지 않음");
+    t.password = nw;
+    saveRegisteredClasses(classes);
+    alert("변경됨");
+}
+
+function loadTasks() {
+    const c = document.getElementById('viewClass').value;
+    const list = document.getElementById('taskList');
+    list.innerHTML = "";
+    if(!c) return;
+    const notices = JSON.parse(localStorage.getItem('bukil_notices') || "[]");
+    const myNotices = notices.filter(n=>n.className===c);
+    
+    if(myNotices.length===0) list.innerHTML="<li style='text-align:center'>없음</li>";
+    
+    const now = Date.now();
+    myNotices.forEach(n=>{
+        const end = n.createdAt + (n.emphasisDuration * 24 * 60 * 60 * 1000);
+        const urgent = now < end;
+        list.innerHTML += `<li class="${urgent?'notice-item notice-urgent':'notice-item'}">
+            <div style="flex:1"><b>${urgent?'🚨 ':''}${n.content}</b><br><small>${n.date}</small></div>
+            <button class="btn-small btn-del" onclick="deleteTask('${n.id}', '${n.className}')">삭제</button>
+        </li>`;
+    });
+}
+function addTask(){
+    const pw=document.getElementById('addPassword').value;
+    const cls=document.getElementById('addClass').value;
+    const c=document.getElementById('addContent').value;
+    const d=document.getElementById('addDate').value;
+    const emp=parseInt(document.getElementById('addEmphasis').value);
+    
+    const classes = getRegisteredClasses();
+    const t = classes.find(x=>x.className===cls);
+    if(!t || t.password!==pw) return alert("암호 오류");
+    
+    const notices = JSON.parse(localStorage.getItem('bukil_notices') || "[]");
+    notices.unshift({id:Date.now().toString(), className:cls, content:c, date:d, emphasisDuration:emp, createdAt:Date.now()});
+    localStorage.setItem('bukil_notices', JSON.stringify(notices));
+    alert("등록됨");
+    loadTasks();
+}
+function deleteTask(id, cls){
+    const pw=prompt("반장 암호?");
+    const classes = getRegisteredClasses();
+    const t = classes.find(x=>x.className===cls);
+    if(!t || t.password!==pw) return alert("암호 오류");
+    
+    let notices = JSON.parse(localStorage.getItem('bukil_notices') || "[]");
+    notices = notices.filter(n=>n.id!==id);
+    localStorage.setItem('bukil_notices', JSON.stringify(notices));
+    alert("삭제됨");
+    loadTasks();
+}
+
+/* 📸 커뮤니티 (LocalStorage) */
+let comPosts = [];
+let currentPostId = null;
+function loadCommunity() {
+    const saved = localStorage.getItem('bukil_posts');
+    if (saved) comPosts = JSON.parse(saved);
+    else {
+        comPosts = [{id:'1', title:'예시글', content:'내용', author:'관리자', views:0, likes:[], dislikes:[], comments:[], date:'2025.10.16'}];
+        saveCommunity();
+    }
+}
+function saveCommunity() { localStorage.setItem('bukil_posts', JSON.stringify(comPosts)); }
+
+function setProTab(m){
+    ['all','popular','write'].forEach(x=>document.getElementById('pro-area-'+x).classList.toggle('hidden',m!==x));
+    document.querySelectorAll('#page-procommunity .sub-tabs button').forEach(b=>b.classList.remove('active'));
+    document.getElementById('proTab'+m.charAt(0).toUpperCase()+m.slice(1)).classList.add('active');
+    if(m==='all') renderPostList(comPosts, 'proListAll');
+    if(m==='popular') renderPostList([...comPosts].sort((a,b)=>b.views-a.views), 'proListPopular');
+}
+function renderPostList(posts, tgt){
+    const l = document.getElementById(tgt);
+    l.innerHTML = "";
+    posts.forEach(p=>{
+        l.innerHTML += `<li class="comm-list-item" onclick="openPost('${p.id}')">
+            <div class="comm-title">${p.title}</div>
+            <div class="comm-info"><span>${p.author}</span><span class="badge-view">조회 ${p.views}</span></div>
+        </li>`;
+    });
+}
+function openPost(id){
+    const p = comPosts.find(x=>x.id===id);
+    if(!p) return;
+    p.views++; saveCommunity(); currentPostId=id;
+    
+    document.getElementById('modal-title').innerText=p.title;
+    document.getElementById('modal-meta').innerText=`${p.author} | ${p.date}`;
+    document.getElementById('modal-body').innerText=p.content;
+    const img = document.getElementById('modal-img');
+    if(p.image) { img.src=p.image; img.classList.remove('hidden'); }
+    else img.classList.add('hidden');
+    
+    document.getElementById('cnt-like').innerText=p.likes.length;
+    document.getElementById('cnt-dislike').innerText=p.dislikes.length;
+    renderComments(p);
+    document.getElementById('post-modal').classList.remove('hidden');
+    if(!document.getElementById('pro-area-all').classList.contains('hidden')) setProTab('all');
+}
+function closeModal(){ document.getElementById('post-modal').classList.add('hidden'); currentPostId=null; }
+function doLike(){
+    const p=comPosts.find(x=>x.id===currentPostId);
+    if(p.likes.includes(user) || p.dislikes.includes(user)) return alert("이미 참여함");
+    p.likes.push(user); saveCommunity();
+    document.getElementById('cnt-like').innerText=p.likes.length;
+}
+function doDislike(){
+    const p=comPosts.find(x=>x.id===currentPostId);
+    if(p.likes.includes(user) || p.dislikes.includes(user)) return alert("이미 참여함");
+    p.dislikes.push(user); saveCommunity();
+    document.getElementById('cnt-dislike').innerText=p.dislikes.length;
+}
+function renderComments(p){
+    const b = document.getElementById('modal-comments'); b.innerHTML="";
+    p.comments.forEach(c=>b.innerHTML+=`<div><b>${c.author}</b>: ${c.text}</div>`);
+}
+function addComment(){
+    const t=document.getElementById('modal-cmt-input').value;
+    if(!t) return;
+    const p=comPosts.find(x=>x.id===currentPostId);
+    p.comments.push({author:user, text:t}); saveCommunity();
+    document.getElementById('modal-cmt-input').value="";
+    renderComments(p);
+}
+document.getElementById('proImage').addEventListener('change',function(e){
+    const f=e.target.files[0];
+    if(f){const r=new FileReader(); r.onload=function(ev){document.getElementById('proPreview').src=ev.target.result; document.getElementById('proPreview').classList.remove('hidden');}; r.readAsDataURL(f);}
+});
+function proWritePost(){
+    const t=document.getElementById('proTitle').value;
+    const c=document.getElementById('proContent').value;
+    const imgElem=document.getElementById('proPreview');
+    const img = !imgElem.classList.contains('hidden')?imgElem.src:null;
+    if(!t || !c) return alert("내용 입력");
+    
+    comPosts.unshift({id:Date.now().toString(), title:t, content:c, image:img, author:user, views:0, likes:[], dislikes:[], comments:[], date:new Date().toLocaleDateString()});
+    saveCommunity();
+    alert("작성됨");
+    setProTab('all');
+}
+
+/* 🎓 교장 상담 (LocalStorage) */
+function getPrQs(){ return JSON.parse(localStorage.getItem('bukil_pr') || "[]"); }
+function savePrQs(d){ localStorage.setItem('bukil_pr', JSON.stringify(d)); }
+
+function prAsk(){
+    const t=document.getElementById('prTitle').value;
+    const c=document.getElementById('prContent').value;
+    const isPub=document.getElementById('prIsPublic').checked;
+    let qs = getPrQs();
+    qs.push({id:Date.now().toString(), title:t, content:c, isPublic:isPub, author:user, answer:null});
+    savePrQs(qs);
+    alert("등록됨");
+    prLoadMy();
+}
+function prLoadPublic(){
+    const qs = getPrQs().filter(q=>q.isPublic);
+    renderPrList('prPublicList', qs);
+}
+function prLoadMy(){
+    const qs = getPrQs().filter(q=>q.author===user);
+    renderPrList('prMyList', qs);
+}
+function renderPrList(tgt, list){
+    document.getElementById(tgt).innerHTML = list.map(q=>`<li><b>${q.title}</b><br>${q.content}${q.answer?`<br>👉 교장쌤: ${q.answer}`:''}</li>`).join('');
+}
+function prInitAdminPwUI(){
+    const pw = localStorage.getItem('bukil_admin_pw');
+    if(pw) { document.getElementById('prAdminPwCreateArea').classList.add('hidden'); document.getElementById('prAdminPwChangeArea').classList.remove('hidden'); }
+}
+function prCreatePw(){
+    const pw = document.getElementById('prAdminNewPwCreate').value;
+    localStorage.setItem('bukil_admin_pw', pw);
+    prInitAdminPwUI();
+}
+function prLoadAllAdmin(){
+    const pw = document.getElementById('prAdminPw').value;
+    if(pw !== localStorage.getItem('bukil_admin_pw')) return alert("암호 오류");
+    const qs = getPrQs();
+    const l = document.getElementById('prAdminList');
+    l.innerHTML = qs.map(q=>`<li>${q.title} <br> ${q.content} <br> <input id='ans-${q.id}'><button class='btn-small btn-dark' onclick="prAns('${q.id}')">답변</button></li>`).join('');
+}
+function prAns(id){
+    const a = document.getElementById('ans-'+id).value;
+    let qs = getPrQs();
+    let t = qs.find(q=>q.id===id);
+    t.answer = a;
+    savePrQs(qs);
+    alert("답변 완료");
+    prLoadAllAdmin();
+}
+</script>
+</body>
+</html>
